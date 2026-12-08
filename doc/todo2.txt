@@ -22,6 +22,7 @@ CONTENTS                                                        *todo2*
    5.2 TODO files .................................... |todo2-keymaps-todo|
    5.3 Drawer ........................................ |todo2-keymaps-drawer|
    5.4 Calendar ...................................... |todo2-keymaps-calendar|
+   5.5 Scoping your own mappings ..................... |todo2-keymaps-scope|
 6. Task line format .................................. |todo2-format|
    6.1 Task lines .................................... |todo2-format-task|
    6.2 Metadata block ................................ |todo2-format-meta|
@@ -1025,6 +1026,35 @@ while the drawer is focused.
     b / Esc         day list → month view
     q               close
 
+---------------------------------------------------------------------
+5.5 Scoping your own mappings                       *todo2-keymaps-scope*
+
+Some actions only make sense in one kind of buffer: `:TodoFilter` needs a
+visible task tree (a TODO file or the drawer), `:TodoAdd` / `:TodoLink` start
+from a code line, `:TodoDue` / `:TodoTag` need a task at the cursor. Mapping
+those globally wastes a `<leader>` sequence everywhere else.
+
+`require("todo2.keymaps").map()` wraps |vim.keymap.set()| with a `scope`; the
+mapping is then installed **buffer-locally** only where it can work: >
+
+    local km = require("todo2.keymaps")
+
+    km.map("<leader>mtf", "<cmd>TodoFilter<cr>", { scope = "todo", desc = "filter" })
+    km.map("<leader>mts", "<cmd>TodoStatus<cr>", { scope = "edit", desc = "status" })
+    km.map("<leader>mc",  "<cmd>TodoAdd<cr>",    { scope = "code", desc = "task from code" })
+    km.map("<leader>md",  "<cmd>Todo<cr>",       { desc = "drawer" })   -- global
+<
+    scope     installed in
+    global    every buffer (default, a real global mapping)
+    edit      TODO files + ordinary files (the action needs a task at cursor)
+    todo      TODO files only (filter, sync the current file)
+    code      ordinary files except TODO files (create/link from a code line)
+
+Scoped maps are (re)applied on `BufEnter` to buffers in scope and never appear
+in help / quickfix / terminal / the plugin's own windows. `opts` also accepts
+`mode`, `silent`, `nowait` and `remap`, like |vim.keymap.set()|. A ready-made,
+fully scoped `<leader>m*` set lives in `examples/keymaps.lua`.
+
 ==============================================================================
 6. TASK LINE FORMAT                                          *todo2-format*
 
@@ -1611,7 +1641,7 @@ delete tombstones, orphan snapshots and anchor verification state.
     ├── config.lua            # configuration (defaults + project persistence)
     ├── constants.lua         # global constants (namespace, ...)
     ├── dependencies.lua      # dependency checks
-    ├── keymaps.lua           # buffer-local TODO-file mappings
+    ├── keymaps.lua           # buffer-local TODO-file maps + scoped user map API
     ├── commands.lua          # command implementations
     ├── autocmds.lua          # autocommands
     ├── ai/                   # client-agnostic context assembly (:TodoContext)
@@ -1656,7 +1686,7 @@ Repository: >
     test/                     # headless tests (make test)
     scripts/test.sh           # test runner (isolated XDG dir per test)
     scripts/migrate_v2.lua    # one-shot TODO-file syntax migration (dry-run by default)
-    examples/keymaps.lua      # ready-made <leader>m* mappings
+    examples/keymaps.lua      # ready-made, scope-constrained <leader>m* mappings
     .github/workflows/ci.yml  # CI: make test + make lint
     LICENSE                   # MIT
 <

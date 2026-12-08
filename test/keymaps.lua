@@ -23,6 +23,7 @@ require("todo2").setup({})
 
 local actions = require("todo2.ai.actions")
 local drawer = require("todo2.ui.drawer")
+local scoped = require("todo2.keymaps")
 
 local fails = 0
 local function check(name, cond, extra)
@@ -56,7 +57,7 @@ local function assert_clean(label, buf)
 		if not m.desc or m.desc == "" then
 			no_desc[#no_desc + 1] = m.mode .. " " .. m.lhs
 		end
-		if not m.callback then
+		if not m.callback and not (m.rhs and m.rhs ~= "") then
 			no_cb[#no_cb + 1] = m.mode .. " " .. m.lhs
 		end
 	end
@@ -87,6 +88,12 @@ local function assert_keys(label, buf, expected)
 		end
 	end
 end
+
+-- 场景约束：同一批动作按 scope 只装到对应 buffer
+scoped.map("<leader>s1", "<cmd>echo 1<cr>", { scope = "todo", desc = "test: todo only" })
+scoped.map("<leader>s2", "<cmd>echo 2<cr>", { scope = "code", desc = "test: code only" })
+scoped.map("<leader>s3", "<cmd>echo 3<cr>", { scope = "edit", desc = "test: todo+code" })
+scoped.map("<leader>s4", "<cmd>echo 4<cr>", { desc = "test: global" })
 
 local file = actions.create_todo_file("keys")
 local parent = actions.create_task({ content = "parent task", path = file.path })
@@ -163,10 +170,13 @@ vim.wait(300, function()
 end)
 assert_clean("todo file", vim.api.nvim_get_current_buf())
 -- TODO 文件：只有 TODO 专属键 + 普通文件智能键；q 仍归 Vim（录制宏），<S-CR> 不在此处
+-- 场景约束：todo / edit 生效，code / global 不装进来
 assert_keys("todo file", vim.api.nvim_get_current_buf(), {
-	n = { ",n", ",nc", ",ns", ",a", "<CR>", "<BS>", "<S-Tab>", " mC" },
+	n = { ",n", ",nc", ",ns", ",a", "<CR>", "<BS>", "<S-Tab>", " mC", " s1", " s3" },
 	v = { "<CR>" },
 })
+check("todo file: code-scope map absent", (vim.fn.maparg(" s2", "n", false, true).buffer or 0) == 0)
+check("todo file: global map is not buffer-local", (vim.fn.maparg(" s4", "n", false, true).buffer or 0) == 0)
 
 ----------------------------------------------------------------------
 -- 智能键作用域：只在普通文件 buffer 里、buffer 局部；全局一个都没有
@@ -176,9 +186,10 @@ local global = {}
 for _, m in ipairs(vim.api.nvim_get_keymap("n")) do
 	global[m.lhs] = m
 end
-for _, lhs in ipairs(smart) do
+for _, lhs in ipairs(vim.list_extend({ " s1", " s2", " s3" }, smart)) do
 	check("global: " .. lhs .. " is not mapped", global[lhs] == nil, global[lhs] and global[lhs].rhs)
 end
+check("global: s4 is mapped", global[" s4"] ~= nil)
 check("global: <C-[> is not mapped", global["<C-[>"] == nil)
 
 local codefile = projdir .. "/code.lua"
@@ -188,12 +199,14 @@ vim.wait(100, function()
 	return false
 end)
 assert_clean("code buffer", vim.api.nvim_get_current_buf())
-assert_keys("code buffer", vim.api.nvim_get_current_buf(), { n = smart })
+assert_keys("code buffer", vim.api.nvim_get_current_buf(), { n = vim.list_extend({ " s2", " s3" }, smart) })
+check("code buffer: todo-scope map absent", (vim.fn.maparg(" s1", "n", false, true).buffer or 0) == 0)
 
 vim.cmd("enew")
 vim.bo.buftype = "nofile"
 vim.cmd("doautocmd BufEnter")
 check("special buffer: no smart keys", #vim.api.nvim_buf_get_keymap(vim.api.nvim_get_current_buf(), "n") == 0)
+check("special buffer: no scoped keys", (vim.fn.maparg(" s1", "n", false, true).buffer or 0) == 0 and (vim.fn.maparg(" s2", "n", false, true).buffer or 0) == 0)
 
 ----------------------------------------------------------------------
 -- 查看窗口：q 只在插件打开的窗口里存在
