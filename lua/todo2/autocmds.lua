@@ -59,6 +59,8 @@ function M.render_buffer(buf)
 	end)
 
 	local path = buffer.get_path(buf)
+	local nvim_store = require("todo2.store.nvim_store")
+	local in_project = path ~= "" and nvim_store.path_in_current_project(path)
 
 	if file.is_todo_file(path) then
 		-- ⭐ 同步存储（建立索引和父子关系，否则进度条/统计会显示“暂无任务”）
@@ -78,8 +80,28 @@ function M.render_buffer(buf)
 			end)
 		end
 	else
+		-- render_file 自己会拒绝「当前项目里没有本文件锚点」的破坏性清空；
+		-- 记录标记是在哪个项目下渲染的，项目根切回后据此强制重绘
 		code_render.render_file(buf)
+		vim.b[buf].todo2_render_project = in_project and nvim_store.project_key() or nil
 	end
+end
+
+--- 本 buffer 的代码标记是否需要在项目根切回后重绘。
+--- 仅在「文件属于当前项目，但标记是在别的项目下渲染/未渲染」时为真。
+---@param buf integer
+---@return boolean
+local function code_project_stale(buf)
+	if not buffer.is_valid(buf) then
+		return false
+	end
+	local path = buffer.get_path(buf)
+	if path == "" or file.is_todo_file(path) then
+		return false
+	end
+	local nvim_store = require("todo2.store.nvim_store")
+	return nvim_store.path_in_current_project(path)
+		and vim.b[buf].todo2_render_project ~= nvim_store.project_key()
 end
 
 --- 文件打开时统一渲染
@@ -98,10 +120,19 @@ function M.setup_initial_render()
 	-- 补渲染：resession 恢复会话时 `eventignore=all`，BufRead 不会触发；
 	-- 首次进入该 tab/buffer 时渲染一次（此时 tab 的 tcd 已生效，store 绑定到正确项目）。
 	local function render_once(buf)
-		if not buffer.is_valid(buf) or vim.b[buf].todo2_rendered then
+		if not buffer.is_valid(buf) then
 			return
 		end
 		if vim.bo[buf].buftype ~= "" or buffer.get_path(buf) == "" then
+			return
+		end
+		-- 项目根切回该 buffer 所属项目（如从依赖库返回）时，即使已标记 rendered
+		-- 也要重绘，恢复/校正标记
+		if code_project_stale(buf) then
+			M.render_buffer(buf)
+			return
+		end
+		if vim.b[buf].todo2_rendered then
 			return
 		end
 		M.render_buffer(buf)
@@ -128,6 +159,31 @@ function M.setup_initial_render()
 				end
 				for _, win in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
 					render_once(vim.api.nvim_win_get_buf(win))
+				end
+			end)
+		end,
+	})
+
+	-- 项目根切换（:cd / :tcd；tab-workspace 跟随 c-] 跳转时也会触发）：
+	-- 根切回本文件所属项目后，重绘被「别的项目」晾在一边的代码标记。
+	vim.api.nvim_create_autocmd("DirChanged", {
+		group = augroup,
+		callback = function()
+			async_util.delay(50, function()
+				local nvim_store = require("todo2.store.nvim_store")
+				local key = nvim_store.project_key()
+				for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+					if vim.api.nvim_buf_is_loaded(buf) and buffer.is_valid(buf) and vim.b[buf].todo2_rendered then
+						local path = buffer.get_path(buf)
+						if
+							path ~= ""
+							and not file.is_todo_file(path)
+							and vim.b[buf].todo2_render_project ~= key
+							and nvim_store.path_in_current_project(path)
+						then
+							M.render_buffer(buf)
+						end
+					end
 				end
 			end)
 		end,

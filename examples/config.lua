@@ -61,16 +61,16 @@ return {
 	-- 所有字形都在这里：任意项设 "" 即不显示（状态图标见下方 status）
 	-- 详见 :h todo2-icons；没有 Nerd Font 也可全换成 ASCII
 	icons = {
-		time = "↻", -- 行尾「最近改动时间」前缀（终态不加）
+		time = "󰑥 ", -- 行尾「最近改动时间」前缀（终态不加）
 		separator = "·", -- 时间与到期日之间的分隔
-		body = "¶", -- 正文折叠后的占位
+		body = " ", -- 正文折叠后的占位
 		warning = "⚠", -- 正文末尾疑似元数据时的提醒
 		unknown_status = "●", -- 状态没有配 icon 时的兜底
 		-- 树形缩进（抽屉 / 视图 / 代码侧分组共用）
 		tree = {
 			top = "│ ",
-			middle = "├ ",
-			last = "└ ",
+			middle = "│ ",
+			last = "  ",
 			ws = "  ",
 		},
 		-- 子任务进度条
@@ -89,9 +89,9 @@ return {
 		drawer = {
 			fold_open = "▾",
 			fold_closed = "▸",
-			cut = "✂ ",
+			cut = "󰆐 ",
 			code_link = "󰦼 ", -- 任务自己的代码锚点
-			code_link_inherited = "󱞥 ", -- 仅继承自父任务的锚点
+			code_link_inherited = "󰮵", -- 仅继承自父任务的锚点
 		},
 		file = "📁", -- 文件分组标题（归档组用 archived 状态的图标）
 		-- 月历徽章
@@ -123,14 +123,14 @@ return {
 	-- （空格 / x / X / > 永远留给终态）；type = incomplete（默认）/ complete / inactive
 	status = {
 		cycle = {
-			{ label = "todo", icon = " ", color = "#51cf66" },
-			{ label = "doing", icon = "▶ ", color = "#f5c2e7", checkbox = "d" },
-			{ label = "blocked", icon = "⛔ ", color = "#ff6b6b", checkbox = "b" },
+			{ label = "todo", icon = "󰃶 ", hl = "DiagnosticOk" },
+			{ label = "doing", icon = " ", hl = "Special", checkbox = "d" },
+			{ label = "blocked", icon = "󱠱 ", hl = "DiagnosticError", checkbox = "b" },
 		},
 		-- 终态只允许改显示，语义（完成 / 归档）不变
 		terminal = {
-			completed = { icon = "✔", color = "#868e96" },
-			archived = { icon = "📦", color = "#868e96" },
+			completed = { icon = "✔ ", hl = "Comment" },
+			archived = { icon = " ", hl = "Comment" },
 		},
 	},
 

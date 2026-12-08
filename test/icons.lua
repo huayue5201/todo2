@@ -31,7 +31,7 @@ end
 ---------------------------------------------------------------------
 -- 1) 默认值都在 config.icons 里，且渲染器不再自带字形
 ---------------------------------------------------------------------
-check("defaults live in config.icons", config.get("icons.time") == "↻" and config.get("icons.body") == "¶", vim.inspect(config.get("icons.time")))
+check("defaults live in config.icons", config.get("icons.time") == "󰑥 " and config.get("icons.body") == " ", vim.inspect(config.get("icons.time")))
 check("no legacy icon tables", config.get("viewer_icons") == nil and config.get("calendar.mark_icon") == nil, "legacy key still present")
 check("progress chars moved out of progress_bar", config.get("progress_bar.chars") == nil)
 check("status icons stay with the status", type(config.get("status.cycle")[1].icon) == "string")
@@ -45,7 +45,9 @@ local task = {
 	timestamps = { updated = os.time({ year = tonumber(os.date("%Y")), month = 3, day = 4, hour = 12 }) },
 }
 local band = text_of(require("todo2.render.task_virt").build_status(task, {}))
-check("default band uses ↻ and ·", band:find("↻03-04", 1, true) and band:find(" · ", 1, true), band)
+local time_icon = config.get("icons.time")
+local sep = config.get("icons.separator")
+check("default band uses icons.time and separator", band:find(time_icon .. "03-04", 1, true) and band:find(" " .. sep .. " ", 1, true), band)
 
 config.set("icons.time", "T")
 config.set("icons.separator", "|")
@@ -54,7 +56,7 @@ check("band follows icons.time", custom_band:find("T03-04", 1, true) ~= nil, cus
 check("band follows icons.separator", custom_band:find(" | ", 1, true) ~= nil and custom_band:find("·", 1, true) == nil, custom_band)
 config.set("icons.time", "")
 check("empty icon drops the prefix", text_of(require("todo2.render.task_virt").build_status(task, {})):find("03-04", 1, true) ~= nil)
-config.set("icons.time", "↻")
+config.set("icons.time", "󰑥 ")
 config.set("icons.separator", "·")
 
 ---------------------------------------------------------------------
@@ -76,7 +78,7 @@ check("unknown status falls back to icons.unknown_status", require("todo2.render
 config.set("status.terminal.archived.icon", "A")
 check("archived icon is configurable", require("todo2.core.status").get_definition("archived").icon == "A")
 check("checkbox / drawer header follow it", require("todo2.render.checkbox").get("archived") == "A")
-config.set("status.terminal.archived.icon", "📦")
+config.set("status.terminal.archived.icon", " ")
 
 config.set("icons.calendar.commitment", "C")
 config.set("icons.calendar.mark", "M")

@@ -26,6 +26,7 @@ local task_virt = require("todo2.render.task_virt")
 local conceal = require("todo2.render.conceal")
 local constants = require("todo2.constants")
 local core = require("todo2.store.task.core")
+local time_icon = require("todo2.config").get("icons.time")
 
 local fails = 0
 local function check(name, cond, extra)
@@ -77,8 +78,8 @@ end
 
 local with_due = band_of(task_virt.build_status(fake_task({ due = this_year .. "-11-02" })))
 check("band shows due", with_due:find("11-02", 1, true) ~= nil, with_due)
-check("band shows updated time with ↻", with_due:find("↻03-04", 1, true) ~= nil, with_due)
-check("band puts the time before the due date", with_due:find("↻03%-04 · 11%-02") ~= nil, with_due)
+check("band shows updated time with icons.time", with_due:find(time_icon .. "03-04", 1, true) ~= nil, with_due)
+check("band puts the time before the due date", with_due:find(time_icon .. "03%-04 · 11%-02") ~= nil, with_due)
 local todo_icon = vim.trim((require("todo2.ui.status").get("todo") or {}).icon or "")
 check("band has no status icon (checkbox column already shows it)", todo_icon ~= "" and not with_due:find(todo_icon, 1, true), with_due)
 local with_icon = band_of(task_virt.build_status(fake_task({}), {}, { icon = true }))
@@ -86,10 +87,10 @@ check("icon only when asked for it", with_icon:find(todo_icon, 1, true) ~= nil, 
 
 local no_due = band_of(task_virt.build_status(fake_task({})))
 check("no due → no separator", no_due:find("·", 1, true) == nil, no_due)
-check("no due → still shows time", no_due:find("↻03-04", 1, true) ~= nil, no_due)
+check("no due → still shows time", no_due:find(time_icon .. "03-04", 1, true) ~= nil, no_due)
 
 local done = band_of(task_virt.build_status(fake_task({ due = this_year .. "-11-02", status = "completed" })))
-check("terminal state drops the ↻ prefix", done:find("↻", 1, true) == nil, done)
+check("terminal state drops the time prefix", done:find(time_icon, 1, true) == nil, done)
 check("terminal state still shows due", done:find("11-02", 1, true) ~= nil, done)
 
 ---------------------------------------------------------------------

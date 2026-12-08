@@ -187,30 +187,29 @@ local function setup_cursor_listener()
 end
 
 local function ensure_highlight_groups()
-	local groups = {
-		Underlined = { gui = "underline" },
-		Search = { guibg = "#3a3a3a" },
-		Bold = { gui = "bold" },
-		DiffText = { guibg = "#4a4a4a" },
-	}
+	local theme = require("todo2.utils.theme")
+	local sel_bg = theme.bg({ "Visual", "CursorLine", "PmenuSel" }, "#3a3a3a")
+	local code_bg = theme.bg({ "DiffAdd", "DiffChange", "CursorLine" }, "#2a4a2a")
+	local accent = theme.fg({ "DiagnosticWarn", "WarningMsg" }, "#ffaa00")
+	local normal_bg = theme.bg("Normal", "#000000")
 
-	for group_name, attrs in pairs(groups) do
-		local ok = pcall(vim.api.nvim_get_hl_by_name, group_name, false)
-		if not ok then
-			local cmd = "highlight default " .. group_name
-			for k, v in pairs(attrs) do
-				cmd = cmd .. " " .. k .. "=" .. v
-			end
-			pcall(vim.cmd, cmd)
-		end
-	end
+	vim.cmd("highlight default Underlined gui=underline")
+	vim.cmd("highlight default Bold gui=bold")
 
-	vim.cmd([[
-        highlight default TodoPreviewHighlight guibg=#3a3a3a guifg=NONE gui=underline,bold
-        highlight default CodePreviewHighlight guibg=#2a4a2a guifg=NONE gui=underline,bold
-        highlight default CodeAnchorSpan guibg=#ffaa00 guifg=#000000 gui=bold
-        highlight default TodoPreviewLeftMarker guibg=#ffaa00 guifg=#000000
-    ]])
+	vim.api.nvim_set_hl(0, "TodoPreviewHighlight", {
+		bg = sel_bg,
+		fg = nil,
+		underline = true,
+		bold = true,
+	})
+	vim.api.nvim_set_hl(0, "CodePreviewHighlight", {
+		bg = code_bg,
+		fg = nil,
+		underline = true,
+		bold = true,
+	})
+	vim.api.nvim_set_hl(0, "CodeAnchorSpan", { bg = accent, fg = normal_bg, bold = true })
+	vim.api.nvim_set_hl(0, "TodoPreviewLeftMarker", { bg = accent, fg = normal_bg })
 end
 
 local function highlight_key_line(bufnr, line_num, highlight_group)

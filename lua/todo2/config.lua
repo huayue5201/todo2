@@ -78,17 +78,17 @@ M.defaults = {
 	-- 想让某个位置不显示图标，把它设成 "" 即可（插件不会补默认值）。
 	icons = {
 		-- 行尾元数据带
-		time = "↻", -- 最近改动时间前缀（终态不加）
+		time = "󰑥 ", -- 最近改动时间前缀（终态不加）
 		separator = "·", -- 时间与到期日之间
 		-- 任务正文
-		body = "¶", -- 正文折叠占位
+		body = " ", -- 正文折叠占位
 		warning = "⚠", -- 正文末尾疑似元数据时的提醒
 		unknown_status = "●", -- 状态没有定义图标时
 		-- 任务树缩进（抽屉 / 视图 / 代码侧分组共用）
 		tree = {
 			top = "│ ",
-			middle = "├ ",
-			last = "└ ",
+			middle = "│ ",
+			last = "  ",
 			ws = "  ",
 		},
 		-- 子任务进度条
@@ -107,9 +107,9 @@ M.defaults = {
 		drawer = {
 			fold_open = "▾",
 			fold_closed = "▸",
-			cut = "✂ ",
+			cut = "󰆐 ",
 			code_link = "󰦼 ", -- 任务自己的代码锚点
-			code_link_inherited = "󱞥 ", -- 仅继承自父任务的锚点
+			code_link_inherited = "󰮵", -- 仅继承自父任务的锚点
 		},
 		-- 文件分组标题（归档组的图标取自 archived 状态定义）
 		file = "📁",
@@ -140,20 +140,21 @@ M.defaults = {
 	-- 每个状态：
 	--   label    存储值
 	--   icon     图标（状态图标）
-	--   color    状态色（作用于任务内容）
+	--   color    状态色（作用于任务内容）；省略时自动取 hl / 主题语义色
+	--   hl       从该高亮组取前景色（如 "DiagnosticOk"），随主题自动变化
 	--   checkbox 落盘字符（方括号内单字符）；省略时第一个状态为空格，其余取 label 首个可用字母
 	--   type     "incomplete"（默认）| "complete" | "inactive"（inactive 不参与进度分母）
 	-- 状态轴只表达「进度」；任务类型请用标签（#fix / #refactor，见 utils/tags.lua）。
 	status = {
 		cycle = {
-			{ label = "todo", icon = " ", color = "#51cf66" },
-			{ label = "doing", icon = "▶ ", color = "#f5c2e7" },
-			{ label = "blocked", icon = "⛔ ", color = "#ff6b6b" },
+			{ label = "todo", icon = "󰃶 ", hl = "DiagnosticOk" },
+			{ label = "doing", icon = " ", hl = "Special", checkbox = "d" },
+			{ label = "blocked", icon = "󱠱 ", hl = "DiagnosticError", checkbox = "b" },
 		},
 		-- 固定终态：只允许改显示，语义（完成 / 归档）与 checkbox 字符不可改
 		terminal = {
-			completed = { label = "Completed", icon = "", color = "#868e96" },
-			archived = { label = "Archived", icon = "📦", color = "#868e96" },
+			completed = { label = "Completed", icon = "✔ ", hl = "Comment" },
+			archived = { label = "Archived", icon = " ", hl = "Comment" },
 		},
 	},
 

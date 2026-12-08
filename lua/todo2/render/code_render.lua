@@ -290,10 +290,15 @@ function M.render_file(bufnr)
 		return 0
 	end
 
-	vim.api.nvim_buf_clear_namespace(bufnr, NS, 0, -1)
-
 	local path = vim.api.nvim_buf_get_name(bufnr)
 	local tasks = index.find_code_links_by_file(path)
+	-- 项目根已切到别处（比如 c-] 跳进依赖库）且当前 store 里没有本文件的锚点：
+	-- 清空重绘会把标记误删。保留现有标记，等根切回来（DirChanged）再重绘。
+	if #tasks == 0 and not require("todo2.store.nvim_store").path_in_current_project(path) then
+		return 0
+	end
+
+	vim.api.nvim_buf_clear_namespace(bufnr, NS, 0, -1)
 	local by_line = group_by_line(bufnr, tasks)
 
 	local rendered = 0
@@ -326,6 +331,9 @@ function M.render_changed(bufnr, changed_ids, deleted_locations)
 	end
 
 	local tasks = index.find_code_links_by_file(path)
+	if #tasks == 0 and not require("todo2.store.nvim_store").path_in_current_project(path) then
+		return 0
+	end
 
 	-- 失联标记的旧 extmark 会随文本移动、位置不可预知，无法按行增量清除；
 	-- 一旦涉及失联就整体重绘（render_file 会跳过失联标记）。

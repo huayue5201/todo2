@@ -42,24 +42,29 @@ local text_utils = require("todo2.utils.text")
 local HL_NS = vim.api.nvim_create_namespace("todo2_drawer_hl")
 
 -- 抽屉高亮组（复选框颜色复用 TODO 文件已有的组，其余按层级区分）
+-- 颜色全部来自当前主题（utils/theme），换主题由 ColorScheme 重算。
 local function setup_drawer_highlights()
-	local dark = vim.o.background == "dark"
+	local theme = require("todo2.utils.theme")
+	local blue = theme.fg({ "Function", "Directory", "DiagnosticInfo" }, "#7aa2f7")
+	local dim = theme.fg({ "NonText", "Comment" }, "#565f89")
+	local comment = theme.fg("Comment", "#868e96")
 	local drawer_hl = {
-		TodoDrawerFileHeader = { fg = dark and "#7aa2f7" or "#2e6fed", bold = true },
-		TodoDrawerFoldIcon = { fg = dark and "#565f89" or "#8c93b3" },
-		TodoDrawerIndent = { fg = dark and "#3b4261" or "#c8d3f5" },
-		TodoDrawerCount = { fg = dark and "#565f89" or "#8c93b3" },
-		TodoDrawerCodeLink = { fg = dark and "#7aa2f7" or "#2e6fed" },
-		TodoDrawerCodeLinkInherited = { fg = dark and "#565f89" or "#8c93b3" },
-		TodoDrawerArchiveHeader = { fg = "#868e96", bold = true },
-		TodoDrawerHelpKey = { fg = dark and "#7aa2f7" or "#2e6fed", bold = true },
+		TodoDrawerFileHeader = { fg = blue, bold = true },
+		TodoDrawerFoldIcon = { fg = dim },
+		TodoDrawerIndent = { fg = theme.fg({ "NonText", "Comment" }, "#3b4261") },
+		TodoDrawerCount = { fg = dim },
+		TodoDrawerCodeLink = { fg = blue },
+		TodoDrawerCodeLinkInherited = { fg = dim },
+		TodoDrawerArchiveHeader = { fg = comment, bold = true },
+		TodoDrawerHelpKey = { fg = blue, bold = true },
 	}
-	-- 标签复用 TODO 文件的 TodoTag 高亮（若尚未由 highlights.setup 定义则此处兜底）
-	drawer_hl.TodoTag = { fg = "#7dcfff", italic = true }
 	for name, spec in pairs(drawer_hl) do
-		if vim.fn.hlexists(name) == 0 then
-			vim.api.nvim_set_hl(0, name, spec)
-		end
+		vim.api.nvim_set_hl(0, name, spec)
+	end
+
+	-- 标签复用 TODO 文件的 TodoTag 高亮（若尚未由 highlights.setup 定义则此处兜底）
+	if vim.fn.hlexists("TodoTag") == 0 then
+		vim.api.nvim_set_hl(0, "TodoTag", { fg = theme.fg({ "Special", "Identifier" }, "#7dcfff"), italic = true })
 	end
 
 	-- 复选框颜色兜底（正常情况下由 highlights.setup 定义，此处仅确保组存在）
@@ -75,6 +80,10 @@ local function setup_drawer_highlights()
 end
 
 setup_drawer_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+	group = vim.api.nvim_create_augroup("Todo2DrawerHighlights", { clear = true }),
+	callback = setup_drawer_highlights,
+})
 
 -- 按显示宽度补空格，保证复选框/图标列对齐
 local function pad(s, n)

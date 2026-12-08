@@ -106,7 +106,7 @@ check("doc example == examples/config.lua", #drift == 0, table.concat(drift, "; 
 ---------------------------------------------------------------------
 local ok, err = pcall(require("todo2").setup, example)
 check("setup() accepts the example", ok, err)
-check("example customises a status icon", require("todo2.core.status").get_definition("archived").icon == "📦")
+check("example customises a status icon", require("todo2.core.status").get_definition("archived").icon == " ")
 check("example wires icons.progress", require("todo2.config").get("icons.progress.filled") == "▰")
 
 print(fails == 0 and string.format("\nALL PASS (%d checks)", total) or string.format("\n%d/%d FAILED", fails, total))

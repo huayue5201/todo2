@@ -33,6 +33,33 @@ local function instance_key(name)
 	return M.project_key() .. "\1" .. name
 end
 
+--- 给定路径是否属于当前 cwd 对应的项目根。
+--- 代码锚点标记只属于「当前 cwd 项目」；项目根被临时切走（例如 c-] 跳到依赖库）
+--- 时不能拿依赖库的 store 去清空/重绘标记，否则标记会被当成「无任务」抹掉。
+--- 注意用「文件是否在项目根下」判断，而不是比较最近 marker：
+--- monorepo 里子目录自带 package.json 等 marker 时，文件仍属于外层项目的 store。
+---@param path string|nil
+---@return boolean
+function M.path_in_current_project(path)
+	if not path or path == "" then
+		return true
+	end
+	local project_util = require("nvim-store3.util.project")
+	local root = project_util.root()
+	if not root then
+		return true
+	end
+	local file = project_util.realpath(path)
+	local dir = project_util.realpath(root)
+	if file == dir then
+		return true
+	end
+	if dir:sub(-1) ~= "/" then
+		dir = dir .. "/"
+	end
+	return file:sub(1, #dir) == dir
+end
+
 ---当前活动 store 名（所有 store.get_key 等调用都作用于它）
 local active_name = "default"
 
